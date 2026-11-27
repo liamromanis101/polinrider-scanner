@@ -1,5 +1,8 @@
 # polinrider-scan
 
+[![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
+[![Latest release](https://img.shields.io/github/v/release/liamromanis101/polinrider-scanner)](https://github.com/liamromanis101/polinrider-scanner/releases/latest)
+
 Scans GitHub repositories for signs of the DPRK-linked **PolinRider** supply-chain
 campaign and the **TasksJacker** VS Code `tasks.json` technique it absorbed. You can
 scan one repo, a list of repos, every repo you can access, or local checkouts.
@@ -16,8 +19,38 @@ scan one repo, a list of repos, every repo you can access, or local checkouts.
   Use `--no-tags` to scan branch tips only.
 * **No third-party dependencies.** It uses only the Python standard library (3.9+),
   plus `git` and `gh`.
-* **SLSA Build L3 releases.** Wheels and sdists are reproducible and come with two
-  independent provenance attestations.
+* **SLSA Build L3 releases.** Every release is built by GitHub Actions from a tagged
+  commit, is reproducible, and comes with two independent provenance attestations.
+  See [Releases](#releases).
+
+## Releases
+
+Signed **SLSA Build Level 3** releases are published at
+**<https://github.com/liamromanis101/polinrider-scanner/releases>**. The current release is
+[**v1.1.2**](https://github.com/liamromanis101/polinrider-scanner/releases/tag/v1.1.2).
+
+Each release was built by [`release.yml`](.github/workflows/release.yml) on a
+GitHub-hosted runner, straight from the tagged commit. It comes with:
+
+* **SLSA Build L3 provenance** (`polinrider-scan.intoto.jsonl`) from
+  [slsa-github-generator](https://github.com/slsa-framework/slsa-github-generator),
+  checked with `slsa-verifier`;
+* **GitHub artifact attestations** (Sigstore-signed SLSA provenance), checked with
+  `gh attestation verify`;
+* **reproducible builds**: rebuilding the tag gives byte-identical artifacts, so you
+  can check the hashes yourself.
+
+Quick verify-and-run for the current release:
+
+```bash
+gh release download v1.1.2 --repo liamromanis101/polinrider-scanner --dir polinrider-v1.1.2
+cd polinrider-v1.1.2
+gh attestation verify verify-release.sh --repo liamromanis101/polinrider-scanner
+bash verify-release.sh --repo liamromanis101/polinrider-scanner
+python3 polinrider-scan-1.1.2.pyz repo OWNER/REPO
+```
+
+Details are in [Getting it](#getting-it) below.
 
 ## Requirements
 
@@ -42,13 +75,13 @@ Download **all** the assets from a release into one folder. Each release contain
 | `verify-release.sh` | Verifier for the files above |
 
 ```bash
-gh release download v1.1.2 --repo YOURNAME/polinrider-scanner --dir polinrider-v1.1.2
+gh release download v1.1.2 --repo liamromanis101/polinrider-scanner --dir polinrider-v1.1.2
 cd polinrider-v1.1.2
 
 # check the verifier itself first (one command, Sigstore-backed)
-gh attestation verify verify-release.sh --repo YOURNAME/polinrider-scanner
+gh attestation verify verify-release.sh --repo liamromanis101/polinrider-scanner
 
-bash verify-release.sh --repo YOURNAME/polinrider-scanner
+bash verify-release.sh --repo liamromanis101/polinrider-scanner
 python3 polinrider-scan-1.1.2.pyz repo OWNER/REPO
 ```
 
