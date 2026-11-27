@@ -1,0 +1,109 @@
+# SLSA Build Level 3 release pipeline.
+#
+# On a signed version tag (vX.Y.Z) this:
+#   1. builds a reproducible wheel, sdist and single-file .pyz (run without
+#      installing) with hash-pinned build tooling,
+#   2. creates a GitHub artifact attestation (SLSA v1 provenance, Sigstore-signed)
+#      -> verify with `gh attestation verify`,
+#   3. generates SLSA L3 provenance in an isolated reusable workflow
+#      (slsa-github-generator) -> verify with `slsa-verifier`,
+#   4. attaches artifacts + provenance to the GitHub release.
+#
+# Third-party actions are pinned by full commit SHA. The SLSA generator must be
+# referenced by version tag: it verifies its own ref as part of the L3 guarantee.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write       # Sigstore signing for artifact attestation
+      attestations: write
+    outputs:
+      hashes: ${{ steps.hash.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install hash-pinned build tooling
+        run: python -m pip install --require-hashes --no-deps -r requirements-build.txt
+
+      - name: Check tag matches package version
+        run: |
+          v=$(python -c "import re;print(re.search(r'__version__ = \"(.+)\"', open('src/polinrider_scan/__init__.py').read())[1])")
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != version $v"; exit 1; }
+
+      - name: Unit tests
+        run: PYTHONPATH=src python -m unittest discover -s tests -v
+
+      - name: Self-scan (scanner source must be clean)
+        run: PYTHONPATH=src python -m polinrider_scan local . --fail-on low
+
+      - name: Reproducible build
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          python -m build --no-isolation --outdir dist .
+          python scripts/normalize_sdist.py dist/*.tar.gz
+          python scripts/build_pyz.py dist
+          python dist/*.pyz --version
+          cp scripts/verify-release.sh dist/
+
+      - name: Compute subject digests
+        id: hash
+        working-directory: dist
+        run: |
+          sha256sum -- *.whl *.tar.gz *.pyz verify-release.sh | tee SHA256SUMS
+          echo "hashes=$(sha256sum -- *.whl *.tar.gz *.pyz verify-release.sh | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub artifact attestation (SLSA provenance)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*.whl, dist/*.tar.gz, dist/*.pyz, dist/verify-release.sh"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  provenance:
+    needs: [build]
+    permissions:
+      actions: read
+      id-token: write
+      contents: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: ${{ needs.build.outputs.hashes }}
+      provenance-name: polinrider-scan.intoto.jsonl
+      upload-assets: true   # attaches provenance to the release for this tag
+
+  publish:
+    needs: [build, provenance]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Attach artifacts to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber

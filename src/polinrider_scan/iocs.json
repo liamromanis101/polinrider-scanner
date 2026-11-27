@@ -1,0 +1,157 @@
+{
+  "_comment": "Marker strings and regexes are base64-encoded so this repository is not itself flagged by PolinRider hunters (GitHub code search, other scanners). Add entries via --iocs extra.json using the same schema; plain fields 'value'/'all_of' are also accepted.",
+  "version": "2026-11-26",
+  "string_markers": [
+    {
+      "id": "PR-M001",
+      "severity": "critical",
+      "title": "PolinRider loader signature marker (original variant)",
+      "value_b64": "cm1jZWolb3RiJQ==",
+      "nocase": false,
+      "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    },
+    {
+      "id": "PR-M002",
+      "severity": "critical",
+      "title": "PolinRider loader signature marker (rotated variant)",
+      "value_b64": "Q290JTN0PXNodFA=",
+      "nocase": false,
+      "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    },
+    {
+      "id": "PR-M003",
+      "severity": "critical",
+      "title": "PolinRider decoder function name (original variant)",
+      "value_b64": "XyRfMWU0Mg==",
+      "nocase": false,
+      "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    },
+    {
+      "id": "PR-M004",
+      "severity": "high",
+      "title": "StakingGame lure template UUID used to seed PolinRider repos",
+      "value_b64": "ZTliNTNhN2MtMjM0Mi00YjE1LWIwMmQtYmQ4YjhmNmEwM2Y5",
+      "nocase": true,
+      "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    },
+    {
+      "id": "PR-M005",
+      "severity": "critical",
+      "title": "EtherHiding dead-drop resolver sender address",
+      "value_b64": "MHhhMzIyRTVmM0QzMTFEMzA4MGU2ZjAxMjEwNjNlOWFEQzI0OTBFZjFh",
+      "nocase": true,
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-M006",
+      "severity": "high",
+      "title": "PolinRider C2 IP address",
+      "value_b64": "MTkzLjI0Ny4xNDQuMzg=",
+      "nocase": false,
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-M007",
+      "severity": "high",
+      "title": "PolinRider C2 IP address",
+      "value_b64": "MTY2Ljg4LjczLjQ2",
+      "nocase": false,
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-M008",
+      "severity": "high",
+      "title": "PolinRider C2 IP address",
+      "value_b64": "MTY2Ljg4LjEzNC42Mg==",
+      "nocase": false,
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-M009",
+      "severity": "high",
+      "title": "PolinRider C2 IP address",
+      "value_b64": "MjMuMjcuMTMuMTM1",
+      "nocase": false,
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    }
+  ],
+  "regex_markers": [
+    {
+      "id": "PR-R001",
+      "severity": "high",
+      "title": "PolinRider decoder function (rotated variant)",
+      "all_of_b64": [
+        "ZnVuY3Rpb25ccytNRHlccypcKA=="
+      ],
+      "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    },
+    {
+      "id": "PR-R002",
+      "severity": "critical",
+      "title": "PolinRider injected globals (original variant)",
+      "all_of_b64": [
+        "Z2xvYmFsXHMqXFtccypbJyJdIVsnIl1ccypcXQ==",
+        "Z2xvYmFsXHMqXFtccypbJyJdclsnIl1ccypcXQ==",
+        "Z2xvYmFsXHMqXFtccypbJyJdbVsnIl1ccypcXQ=="
+      ],
+      "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    },
+    {
+      "id": "PR-R003",
+      "severity": "critical",
+      "title": "PolinRider injected globals (rotated variant)",
+      "all_of_b64": [
+        "Z2xvYmFsXHMqXFtccypbJyJdX1ZbJyJdXHMqXF0=",
+        "Z2xvYmFsXHMqXFtccypbJyJdclsnIl1ccypcXQ==",
+        "Z2xvYmFsXHMqXFtccypbJyJdbVsnIl1ccypcXQ=="
+      ],
+      "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    }
+  ],
+  "sha256": [
+    {
+      "id": "PR-H001",
+      "severity": "critical",
+      "title": "Known PolinRider tailwind.config.js payload (SHA-256 match)",
+      "sha256": "7d47c430e6e404dc2fa8b4837678d1cbdb4d0aeacec9b405655cab79d54a2ad9",
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-H002",
+      "severity": "critical",
+      "title": "Known PolinRider tailwind.config.js payload (SHA-256 match)",
+      "sha256": "b7ede935d4979146b55f12b9eec7c83b61962b478f5dc9b8db251e539ec2abd3",
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-H003",
+      "severity": "critical",
+      "title": "Known PolinRider tailwind.config.js payload (SHA-256 match)",
+      "sha256": "ccb187dc9de0cc7477c9817ae53365d273e121407c0305f863e2ab67c35d6395",
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-H004",
+      "severity": "critical",
+      "title": "Known PolinRider tailwind.config.js payload (SHA-256 match)",
+      "sha256": "139ea03dcddf4aa810d55740be3cf6c92ce7a9f3cbcbbb35440e25b769a87683",
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-H005",
+      "severity": "critical",
+      "title": "Known PolinRider tailwind.config.js payload (SHA-256 match)",
+      "sha256": "515a53291d25d229e1f9fa72e66407e1cfd7e77c91478400b24d5185af68531a",
+      "source": "https://socket.dev/blog/polinrider-github-packagist"
+    }
+  ],
+  "filenames": [
+    {
+      "id": "PR-F001",
+      "severity": "high",
+      "title": "PolinRider propagation script artifact",
+      "basename": "temp_auto_push.bat",
+      "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    }
+  ]
+}

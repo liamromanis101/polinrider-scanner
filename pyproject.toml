@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "polinrider-scan"
+dynamic = ["version"]
+description = "Scan GitHub repositories (via gh + SSH) for PolinRider / TasksJacker infection"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []   # stdlib only: nothing to pull at install time
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+  "Environment :: Console",
+]
+
+[project.scripts]
+polinrider-scan = "polinrider_scan.cli:main_entry"
+
+[tool.setuptools.dynamic]
+version = { attr = "polinrider_scan.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+polinrider_scan = ["iocs.json"]
