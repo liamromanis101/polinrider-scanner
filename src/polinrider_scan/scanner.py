@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from . import gitsource as g
-from .rules import CONFIG_RE, SEV_RANK, ContentScanner, Finding
+from .rules import CONFIG_RE, GIT_HOOK_NAMES, SEV_RANK, ContentScanner, Finding
 
 RISKY_PATH_RE = CONFIG_RE  # reused for history heuristics
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".tox", "dist", "build", ".next"}
@@ -166,6 +166,66 @@ def scan_remote(repo: dict, scanner: ContentScanner, opts: Options) -> RepoResul
     return res
 
 
+def _read_hooks_path(gitdir: str) -> Optional[str]:
+    """Return core.hooksPath from a repo's local config without invoking git."""
+    try:
+        with open(os.path.join(gitdir, "config"), encoding="utf-8", errors="replace") as fh:
+            section = ""
+            for line in fh:
+                t = line.strip()
+                if t.startswith("["):
+                    section = t.strip("[]").split()[0].lower() if t.strip("[]") else ""
+                elif section == "core" and "=" in t:
+                    k, v = t.split("=", 1)
+                    if k.strip().lower() == "hookspath":
+                        return v.strip().strip('"')
+    except OSError:
+        pass
+    return None
+
+
+def _local_git_hooks(root: str, scanner: ContentScanner, opts: Options) -> List[Finding]:
+    """Active hooks in .git/hooks and in core.hooksPath (never pushed, so local-only)."""
+    out: List[Finding] = []
+    gitdir = os.path.join(root, ".git")
+    if not os.path.isdir(gitdir):
+        return out
+    dirs = [(os.path.join(gitdir, "hooks"), ".git/hooks")]
+    hp = _read_hooks_path(gitdir)
+    if hp:
+        full = hp if os.path.isabs(hp) else os.path.join(root, hp)
+        full = os.path.expanduser(full)
+        if os.path.normpath(full) != os.devnull:
+            inside = os.path.abspath(full).startswith(os.path.abspath(root) + os.sep)
+            label = os.path.relpath(full, root).replace(os.sep, "/") if inside else full
+            out.append(Finding("PR-X010", "info", "Repository sets core.hooksPath (hooks run from a custom "
+                               "directory)", ".git/config", detail=f"core.hooksPath = {hp}", refs=["(local)"]))
+            dirs.append((full, label))
+    for d, label in dirs:
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for n in names:
+            fp = os.path.join(d, n)
+            if n.endswith(".sample") or not os.path.isfile(fp) or os.path.islink(fp):
+                continue
+            stem = n.rsplit(".", 1)[0] if n.endswith((".sh", ".ps1", ".cmd", ".bat")) else n
+            if stem not in GIT_HOOK_NAMES:
+                continue
+            try:
+                if os.path.getsize(fp) > opts.max_blob_bytes:
+                    continue
+                with open(fp, "rb") as fh:
+                    data = fh.read()
+            except OSError:
+                continue
+            for f in scanner.scan_hook(f"{label}/{n}", data) + scanner.scan(f"{label}/{n}", data):
+                f.refs = ["(local)"]
+                out.append(f)
+    return _dedupe(out)
+
+
 def scan_local(path: str, scanner: ContentScanner, opts: Options) -> RepoResult:
     """Scan a working tree on disk, plus its git object DB if present."""
     res = RepoResult(target=os.path.abspath(path))
@@ -190,6 +250,7 @@ def scan_local(path: str, scanner: ContentScanner, opts: Options) -> RepoResult:
                 for f in scanner.scan(rel, data):
                     f.refs = ["(worktree)"]
                     res.findings.append(f)
+        res.findings.extend(_local_git_hooks(root, scanner, opts))
         gitdir = os.path.join(root, ".git")
         if os.path.isdir(gitdir) or (os.path.isfile(os.path.join(root, "HEAD")) and
                                      os.path.isdir(os.path.join(root, "objects"))):

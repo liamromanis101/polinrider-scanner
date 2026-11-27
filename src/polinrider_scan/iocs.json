@@ -1,6 +1,6 @@
 {
   "_comment": "Marker strings and regexes are base64-encoded so this repository is not itself flagged by PolinRider hunters (GitHub code search, other scanners). Add entries via --iocs extra.json using the same schema; plain fields 'value'/'all_of' are also accepted.",
-  "version": "2026-11-26",
+  "version": "2026-11-27",
   "string_markers": [
     {
       "id": "PR-M001",
@@ -73,6 +73,22 @@
       "value_b64": "MjMuMjcuMTMuMTM1",
       "nocase": false,
       "source": "https://socket.dev/blog/polinrider-github-packagist"
+    },
+    {
+      "id": "PR-M010",
+      "severity": "critical",
+      "title": "Git-hook loader payload host (Lazarus .githooks variant)",
+      "value_b64": "cHJlY29tbWl0LnZlcmNlbC5hcHA=",
+      "nocase": true,
+      "source": "https://opensourcemalware.com/blog/lazarus-group-uses-git-hooks-to-hide-malware"
+    },
+    {
+      "id": "PR-M011",
+      "severity": "high",
+      "title": "TasksJacker payload host seen in PolinRider tasks.json",
+      "value_b64": "ZGVmYXVsdC1jb25maWd1cmF0aW9uLnZlcmNlbC5hcHA=",
+      "nocase": true,
+      "source": "https://opensourcemalware.com/blog/polinrider-rides-again"
     }
   ],
   "regex_markers": [
@@ -106,6 +122,16 @@
         "Z2xvYmFsXHMqXFtccypbJyJdbVsnIl1ccypcXQ=="
       ],
       "source": "https://opensourcemalware.com/blog/polinrider-blast-radius-grows"
+    },
+    {
+      "id": "PR-R004",
+      "severity": "critical",
+      "title": "PolinRider layer-2 decoder function with its published seed",
+      "all_of_b64": [
+        "XGJzZkxcYg==",
+        "XGIyNjY3Njg2XGI="
+      ],
+      "source": "https://feedly.com/ti-essentials/posts/how-to-collect-intelligence-from-github-on-open-source-malware"
     }
   ],
   "sha256": [

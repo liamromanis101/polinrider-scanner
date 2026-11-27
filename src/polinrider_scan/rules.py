@@ -89,6 +89,24 @@ SUSPICIOUS_CMD_RE = re.compile(
     re.I,
 )
 INSTALL_SCRIPTS = ("preinstall", "install", "postinstall", "prepare", "prepublish", "prestart")
+GIT_HOOK_NAMES = {
+    "applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit",
+    "prepare-commit-msg", "commit-msg", "post-commit", "pre-rebase", "post-checkout", "post-merge",
+    "pre-push", "pre-receive", "update", "proc-receive", "post-receive", "post-update",
+    "reference-transaction", "push-to-checkout", "pre-auto-gc", "post-rewrite", "sendemail-validate",
+    "fsmonitor-watchman", "post-index-change",
+}
+HOOK_DIRS = {".githooks", "githooks", ".hooks", "hooks", ".husky", "git-hooks", ".git-hooks"}
+NET_FETCH_RE = re.compile(
+    rb"\b(curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm|certutil|bitsadmin|Start-BitsTransfer)\b"
+    rb"|https?://|new-object\s+net\.webclient", re.I)
+EXEC_AFTER_FETCH_RE = re.compile(
+    rb"(\|\s*(ba|z|da)?sh\b|\|\s*(node|python3?|perl|ruby|iex)\b|\bchmod\s+\+?[0-7]*x|\beval\b|"
+    rb"\bnohup\b|&\s*$|>\s*/dev/null\s+2>&1\s*&|\bbase64\s+(-d|--decode)|\bInvoke-Expression\b|"
+    rb"-o\s+\S*(/tmp/|%TEMP%|\$env:TEMP|AppData)|\bstart\s+/b\b|\.payload\b)", re.I | re.M)
+BAT_PROPAGATION_RE = re.compile(
+    rb"(git\s+push\b[^\r\n]*(-f\b|--force)|git\s+commit\b[^\r\n]*--amend|"
+    rb"GIT_(COMMITTER|AUTHOR)_DATE|^\s*(date|time)\s+\S|Set-Date|w32tm)", re.I | re.M)
 PHP_EXEC_RE = re.compile(rb"\b(shell_exec|passthru|proc_open|popen|system|exec)\s*\(")
 PHP_SUSP_RE = re.compile(rb"(base64_decode|\bnode\b|[A-Za-z0-9+/=]{400,})")
 
@@ -217,6 +235,12 @@ class ContentScanner:
         if slashed.endswith("/.claude/execution.js"):
             f.append(Finding("PR-X005", "high", "Claude Code hook payload file (.claude/execution.js) "
                              "seen in TasksJacker-derived worms", path))
+        if base == "config.bat":
+            f.extend(self._config_bat(path, data))
+        if base == ".gitignore":
+            f.extend(self._gitignore(path, data))
+        if self._is_hook_path(lower_path):
+            f.extend(self.scan_hook(path, data))
         if base == "package.json":
             f.extend(self._package_json(path, data))
         if ext in PADDING_EXT or CONFIG_RE.search(path):
@@ -226,6 +250,45 @@ class ContentScanner:
         if ext == ".php":
             f.extend(self._php(path, data))
         return f
+
+    # -- propagation scripts and their hiding
+    def _config_bat(self, path: str, data: bytes) -> List[Finding]:
+        m = BAT_PROPAGATION_RE.search(data)
+        if m:
+            return [Finding("PR-F002", "high", "PolinRider propagation script (config.bat variant): "
+                            "force-push / commit amend / clock manipulation", path,
+                            line=_line_of(data, m.start()), detail=_excerpt(data, m.start()))]
+        return []
+
+    def _gitignore(self, path: str, data: bytes) -> List[Finding]:
+        for i, raw in enumerate(data.split(b"\n"), 1):
+            entry = raw.strip().lstrip(b"/").lower()
+            if entry in (b"config.bat", b"temp_auto_push.bat", b"**/config.bat", b"**/temp_auto_push.bat"):
+                return [Finding("PR-F003", "medium", ".gitignore hides a PolinRider propagation script name",
+                                path, line=i, detail=raw.strip().decode("utf-8", "replace"))]
+        return []
+
+    # -- git hooks (committed .githooks/.husky dirs, or local .git/hooks)
+    @staticmethod
+    def _is_hook_path(lower_path: str) -> bool:
+        parts = lower_path.split("/")
+        if len(parts) < 2:
+            return False
+        name = parts[-1].rsplit(".", 1)[0] if parts[-1].endswith((".sh", ".ps1", ".cmd", ".bat")) else parts[-1]
+        return name in GIT_HOOK_NAMES and (parts[-2] in HOOK_DIRS or "/".join(parts[-3:-1]) == ".git/hooks")
+
+    def scan_hook(self, path: str, data: bytes) -> List[Finding]:
+        if not _is_mostly_text(data):
+            return [Finding("PR-X009", "high", "Git hook is a binary, not a script", path)]
+        fetch = NET_FETCH_RE.search(data)
+        if not fetch:
+            return []
+        if EXEC_AFTER_FETCH_RE.search(data) or SUSPICIOUS_CMD_RE.search(data.decode("utf-8", "replace")):
+            return [Finding("PR-X009", "high", "Git hook downloads and runs code (Lazarus git-hook loader "
+                            "technique)", path, line=_line_of(data, fetch.start()),
+                            detail=_excerpt(data, fetch.start()))]
+        return [Finding("PR-X009", "medium", "Git hook makes network requests - review", path,
+                        line=_line_of(data, fetch.start()), detail=_excerpt(data, fetch.start()))]
 
     # -- code pushed off-screen by a long whitespace run
     def _padding(self, path: str, data: bytes) -> List[Finding]:

@@ -27,7 +27,7 @@ scan one repo, a list of repos, every repo you can access, or local checkouts.
 
 Signed **SLSA Build Level 3** releases are published at
 **<https://github.com/liamromanis101/polinrider-scanner/releases>**. The current release is
-[**v1.1.2**](https://github.com/liamromanis101/polinrider-scanner/releases/tag/v1.1.2).
+[**v1.1.3**](https://github.com/liamromanis101/polinrider-scanner/releases/tag/v1.1.3).
 
 Each release was built by [`release.yml`](.github/workflows/release.yml) on a
 GitHub-hosted runner, straight from the tagged commit. It comes with:
@@ -43,11 +43,11 @@ GitHub-hosted runner, straight from the tagged commit. It comes with:
 Quick verify-and-run for the current release:
 
 ```bash
-gh release download v1.1.2 --repo liamromanis101/polinrider-scanner --dir polinrider-v1.1.2
-cd polinrider-v1.1.2
+gh release download v1.1.3 --repo liamromanis101/polinrider-scanner --dir polinrider-v1.1.3
+cd polinrider-v1.1.3
 gh attestation verify verify-release.sh --repo liamromanis101/polinrider-scanner
 bash verify-release.sh --repo liamromanis101/polinrider-scanner
-python3 polinrider-scan-1.1.2.pyz repo OWNER/REPO
+python3 polinrider-scan-1.1.3.pyz repo OWNER/REPO
 ```
 
 Details are in [Getting it](#getting-it) below.
@@ -75,14 +75,14 @@ Download **all** the assets from a release into one folder. Each release contain
 | `verify-release.sh` | Verifier for the files above |
 
 ```bash
-gh release download v1.1.2 --repo liamromanis101/polinrider-scanner --dir polinrider-v1.1.2
-cd polinrider-v1.1.2
+gh release download v1.1.3 --repo liamromanis101/polinrider-scanner --dir polinrider-v1.1.3
+cd polinrider-v1.1.3
 
 # check the verifier itself first (one command, Sigstore-backed)
 gh attestation verify verify-release.sh --repo liamromanis101/polinrider-scanner
 
 bash verify-release.sh --repo liamromanis101/polinrider-scanner
-python3 polinrider-scan-1.1.2.pyz repo OWNER/REPO
+python3 polinrider-scan-1.1.3.pyz repo OWNER/REPO
 ```
 
 `--repo` is your trust anchor. Type the repo the scanner is published from yourself;
@@ -121,7 +121,7 @@ polinrider-scan all --owner myorg --owner me --skip-forks -j 8 --json report.jso
 # backdated commits that touch injection targets, and force pushes from the activity log
 polinrider-scan repo myorg/frontend --history --activity
 
-# local clones / folders (working tree + .git objects)
+# local clones / folders (working tree + .git objects + active .git/hooks and core.hooksPath)
 polinrider-scan local ~/src/*
 
 # reuse clones between runs (incremental fetch)
@@ -145,6 +145,12 @@ labelled like `[tag:v1.2.3]`.
 | PR-M004 | high | StakingGame lure template UUID |
 | PR-H001–5 | critical | SHA-256 of known `tailwind.config.js` payloads |
 | PR-F001 | high | `temp_auto_push.bat` propagation script |
+| PR-F002 | high | `config.bat` propagation variant (force-push, commit amend or clock manipulation) |
+| PR-F003 | medium | `.gitignore` entry hiding `config.bat` / `temp_auto_push.bat` |
+| PR-R004 | critical | Layer-2 decoder (`sfL` together with its published seed) |
+| PR-M010/11 | critical/high | Git-hook and TasksJacker payload hosts |
+| PR-X009 | medium/high | Git hook script (committed `.githooks/`, `.husky/` etc., or local `.git/hooks`) that downloads and runs code |
+| PR-X010 | info | `local`: repo sets `core.hooksPath` (that directory is scanned too) |
 | PR-X001 | high/critical | `.woff/.woff2/.ttf/.otf/.eot` that is really text or JS |
 | PR-X002 | medium→critical | `.vscode/tasks.json` with `runOn: folderOpen` (severity rises if hidden, or if it runs fonts, curl-pipe-sh, encoded PowerShell and similar) |
 | PR-X003 | medium/high | JS/PHP text pushed off-screen by a long whitespace run (high only if the hidden part does something dangerous, e.g. eval, require, child_process, global[...] or encoded blobs) |
